@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shamba Advisor — crop recommendation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #EAE3D2;
+    --panel: #F5F1E6;
+    --ink: #211D18;
+    --ink-soft: #5B5548;
+    --line: #D6CDB4;
+    --green: #2F5233;
+    --green-deep: #1E3821;
+    --ochre: #C08A2E;
+    --ochre-deep: #7A5417;
+    --clay: #8C4A2F;
+    --error: #A3382A;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  header { margin-bottom: 8px; }
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--green-deep);
+    margin: 0 0 10px;
+  }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 40px;
+    line-height: 1.1;
+    margin: 0 0 12px;
+    color: var(--ink);
+  }
+  .sub {
+    font-size: 16px;
+    color: var(--ink-soft);
+    max-width: 46ch;
+    margin: 0 0 28px;
+  }
+
+  .horizon { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin-bottom: 40px; }
+  .horizon span:nth-child(1) { background: var(--green); flex: 3; }
+  .horizon span:nth-child(2) { background: var(--ochre); flex: 2; }
+  .horizon span:nth-child(3) { background: var(--clay); flex: 1; }
+
+  fieldset {
+    border: none;
+    padding: 0;
+    margin: 0 0 32px;
+  }
+  .group-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--green-deep);
+    margin: 0 0 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .group-label .sw { color: var(--ink-soft); font-family: 'Fraunces', serif; font-style: italic; text-transform: none; font-size: 14px; }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  label {
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  input[type="number"], select {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--ink);
+    width: 100%;
+  }
+  input[type="number"]:focus, select:focus {
+    outline: none;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(47,82,51,0.12);
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .toggle-row + .toggle-row { margin-top: 8px; }
+  .toggle-row span { font-size: 14px; }
+  .switch {
+    position: relative;
+    width: 38px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider-track {
+    position: absolute; inset: 0;
+    background: var(--line);
+    border-radius: 22px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .slider-track::before {
+    content: "";
+    position: absolute;
+    width: 16px; height: 16px;
+    left: 3px; top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.15s ease;
+  }
+  .switch input:checked + .slider-track { background: var(--green); }
+  .switch input:checked + .slider-track::before { transform: translateX(16px); }
+
+  button.submit {
+    width: 100%;
+    padding: 14px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: #fff;
+    background: var(--green-deep);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  button.submit:hover { background: var(--green); }
+  button.submit:disabled { background: var(--line); color: var(--ink-soft); cursor: not-allowed; }
+
+  .error-text {
+    font-size: 13px;
+    color: var(--error);
+    margin-top: 10px;
+    display: none;
+  }
+
+  .result {
+    margin-top: 32px;
+    padding: 24px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: none;
+  }
+  .result .eyebrow { margin-bottom: 6px; }
+  .crop-name {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 32px;
+    color: var(--green-deep);
+    margin: 0 0 12px;
+  }
+  .confidence-row { display: flex; align-items: center; gap: 10px; }
+  .confidence-track {
+    flex: 1;
+    height: 6px;
+    background: var(--line);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .confidence-fill {
+    height: 100%;
+    background: var(--ochre);
+    border-radius: 3px;
+  }
+  .confidence-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    min-width: 44px;
+    text-align: right;
+  }
+
+  footer {
+    margin-top: 40px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  footer code {
+    font-family: 'IBM Plex Mono', monospace;
+    background: var(--panel);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Shamba advisor</p>
+    <h1>What should you plant?</h1>
+    <p class="sub">Enter your soil and climate readings and get a crop recommendation, trained on county-level agronomic data.</p>
+  </header>
+
+  <div class="horizon"><span></span><span></span><span></span></div>
+
+  <form id="crop-form">
+    <fieldset>
+      <p class="group-label">Soil <span class="sw">udongo</span></p>
+      <div class="field-grid">
+        <div class="field">
+          <label for="n">Nitrogen (N)</label>
+          <input type="number" id="n" required placeholder="e.g. 45" step="any">
+        </div>
+        <div class="field">
+          <label for="p">Phosphorus (P)</label>
+          <input type="number" id="p" required placeholder="e.g. 30" step="any">
+        </div>
+        <div class="field full">
+          <label for="k">Potassium (K)</label>
+          <input type="number" id="k" required placeholder="e.g. 40" step="any">
+        </div>
+        <div class="field full">
+          <div class="toggle-row">
+            <span>Acidic soil</span>
+            <label class="switch">
+              <input type="checkbox" id="acidic">
+              <span class="slider-track"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <span>High moisture soil</span>
+            <label class="switch">
+              <input type="checkbox" id="moisture">
+              <span class="slider-track"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <p class="group-label">Climate <span class="sw">hali ya anga</span></p>
+      <div class="field-grid">
+        <div class="field">
+          <label for="rainfall">Avg rainfall (mm)</label>
+          <input type="number" id="rainfall" required placeholder="e.g. 120.5" step="any">
+        </div>
+        <div class="field">
+          <label for="temp">Avg temperature (°C)</label>
+          <input type="number" id="temp" required placeholder="e.g. 24.3" step="any">
+        </div>
+        <div class="field full">
+          <div class="toggle-row">
+            <span>Drought-prone area</span>
+            <label class="switch">
+              <input type="checkbox" id="drought">
+              <span class="slider-track"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <p class="group-label">Agro-zone <span class="sw">eneo</span></p>
+      <div class="field-grid">
+        <div class="field full">
+          <label for="zone">Zone type</label>
+          <select id="zone">
+            <option value="none">Neither</option>
+            <option value="arid">Lowland arid</option>
+            <option value="humid">Highland humid</option>
+          </select>
+        </div>
+      </div>
+    </fieldset>
+
+    <button type="submit" class="submit" id="submit-btn">Get recommendation</button>
+    <p class="error-text" id="error-text"></p>
+  </form>
+
+  <div class="result" id="result">
+    <p class="eyebrow">Recommended crop</p>
+    <p class="crop-name" id="crop-name">—</p>
+    <div class="confidence-row">
+      <div class="confidence-track"><div class="confidence-fill" id="confidence-fill" style="width:0%"></div></div>
+      <span class="confidence-label" id="confidence-label">0%</span>
+    </div>
+  </div>
+
+  <footer>
+    Calls the live model at <code id="api-label">https://crop-recommendation-api-176321573837.us-central1.run.app</code>
+  </footer>
+</div>
+
+<script>
+  const API_URL = "https://crop-recommendation-api-176321573837.us-central1.run.app/predict";
+  document.getElementById('api-label').textContent = API_URL;
+
+  const form = document.getElementById('crop-form');
+  const submitBtn = document.getElementById('submit-btn');
+  const errorText = document.getElementById('error-text');
+  const resultBox = document.getElementById('result');
+  const cropName = document.getElementById('crop-name');
+  const confFill = document.getElementById('confidence-fill');
+  const confLabel = document.getElementById('confidence-label');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorText.style.display = 'none';
+
+    const requiredIds = ['n','p','k','rainfall','temp'];
+    for (const id of requiredIds) {
+      const el = document.getElementById(id);
+      if (el.value === '' || isNaN(parseFloat(el.value))) {
+        errorText.textContent = 'Fill in all soil and climate values first.';
+        errorText.style.display = 'block';
+        el.focus();
+        return;
+      }
+    }
+
+    const zone = document.getElementById('zone').value;
+
+    const payload = {
+      County_Avg_Rainfall: parseFloat(document.getElementById('rainfall').value),
+      County_Avg_Temp: parseFloat(document.getElementById('temp').value),
+      Nitrogen_N: parseFloat(document.getElementById('n').value),
+      Phosphorus_P: parseFloat(document.getElementById('p').value),
+      Potassium_K: parseFloat(document.getElementById('k').value),
+      Agro_Zone_Lowland_Arid: zone === 'arid' ? 1 : 0,
+      Is_Drought_Prone: document.getElementById('drought').checked ? 1 : 0,
+      Agro_Zone_Highland_Humid: zone === 'humid' ? 1 : 0,
+      Is_Acidic_Soil: document.getElementById('acidic').checked ? 1 : 0,
+      Is_High_Moisture_Soil: document.getElementById('moisture').checked ? 1 : 0
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Checking your inputs…';
+    resultBox.style.display = 'none';
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('The advisor could not reach the model. Try again.');
+      const data = await res.json();
+
+      cropName.textContent = data.recommended_crop;
+      const pct = Math.round(data.confidence * 100);
+      confFill.style.width = pct + '%';
+      confLabel.textContent = pct + '%';
+      resultBox.style.display = 'block';
+    } catch (err) {
+      errorText.textContent = err.message || 'Something went wrong. Try again.';
+      errorText.style.display = 'block';
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Get recommendation';
+    }
+  });
+</script>
+</body>
+</html>
